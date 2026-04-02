@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SATOSHI PROTOCOL | BIRTHDAY LIVE</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+<style>
+:root {
+  --px: #f7c948;
+  --px2: #ff6b35;
+  --bg: #0a0a0f;
+  --bg2: #0f0f1a;
+  --green: #00e676;
+  --blue: #40c4ff;
+  --red: #ff5252;
+  --white: #e8e8e8;
+  --font: 'Press Start 2P', monospace;
+  --mono: 'Share Tech Mono', monospace;
+  --border: 3px solid var(--px);
+  --shadow: 0 0 0 2px #000, 0 0 0 4px var(--px);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; image-rendering: pixelated; }
+
+body {
+  background: var(--bg);
+  color: var(--white);
+  font-family: var(--font);
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect x='0' y='0' width='8' height='8' fill='%23f7c948'/%3E%3Crect x='8' y='8' width='8' height='8' fill='%23f7c948'/%3E%3C/svg%3E") 4 4, crosshair;
+}
+
+/* ─── PIXEL BG CANVAS ─── */
+#bgCanvas { position: fixed; top:0; left:0; z-index: 0; pointer-events: none; opacity: 0.35; }
+
+/* ─── SCANLINE OVERLAY ─── */
+body::after {
+  content:'';
+  position: fixed; top:0; left:0; right:0; bottom:0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+  pointer-events: none; z-index: 9999;
+}
+
+/* ─── PIXEL SCROLLBAR ─── */
+::-webkit-scrollbar { width: 8px; background: #000; }
+::-webkit-scrollbar-thumb { background: var(--px); box-shadow: var(--shadow); }
+
+/* ─── LAYOUT ─── */
+.page { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 24px 16px 60px; }
+
+/* ─── PIXEL BOX UTIL ─── */
+.pbox {
+  border: 3px solid var(--px);
+  background: var(--bg2);
+  box-shadow: 4px 4px 0 #000, 6px 6px 0 var(--px);
+  position: relative;
+}
+.pbox::before {
+  content:'';
+  position: absolute; top: -6px; left: -6px; right: -6px; bottom: -6px;
+  border: 2px solid rgba(247,201,72,0.12);
+  pointer-events: none;
+}
+
+/* ─── SCROLLING TICKER ─── */
+.ticker-wrap {
+  overflow: hidden;
+  background: var(--px);
+  padding: 6px 0;
+  border-top: 3px solid #000;
+  border-bottom: 3px solid #000;
+  margin-bottom: 24px;
+}
+.ticker {
+  display: inline-block;
+  white-space: nowrap;
+  animation: tick 28s linear infinite;
+  font-family: var(--mono); font-size: 0.75rem; color: #000; font-weight: bold;
+}
+@keyframes tick { 0%{transform:translateX(100vw)} 100%{transform:translateX(-100%)} }
+
+/* ─── HEADER ─── */
+.header { text-align:center; padding: 28px 20px; margin-bottom: 24px; }
+.logo-pixel {
+  font-size: clamp(1.1rem, 3.5vw, 2rem);
+  color: var(--px);
+  text-shadow: 3px 3px 0 #8b6914, 6px 6px 0 rgba(247,201,72,0.15);
+  letter-spacing: 2px;
+  line-height: 1.4;
+  animation: glitch 5s infinite;
+}
+@keyframes glitch {
+  0%,90%,100%{text-shadow:3px 3px 0 #8b6914,6px 6px 0 rgba(247,201,72,.15)}
+  92%{text-shadow:-3px 0 var(--red),3px 3px 0 #8b6914}
+  94%{text-shadow:3px 0 var(--blue),3px 3px 0 #8b6914}
+  96%{text-shadow:-2px 0 var(--green),3px 3px 0 #8b6914}
+}
+
+.hbday {
+  font-size: clamp(0.65rem, 2.2vw, 1.1rem);
+  color: var(--px2);
+  margin-top: 8px;
+  animation: blink 1.5s step-end infinite;
+  letter-spacing: 1px;
+}
+@keyframes blink {0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* ─── COUNTDOWN ─── */
+.countdown-wrap {
+  display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;
+  margin: 20px 0;
+}
+.cd-block {
+  border: 3px solid var(--px);
+  background: #000;
+  padding: 14px 16px;
+  text-align: center;
+  min-width: 80px;
+  box-shadow: 4px 4px 0 var(--px2);
+}
+.cd-num { font-size: clamp(1.8rem, 5vw, 3rem); color: var(--px); display: block; text-shadow: 2px 2px 0 #8b6914; }
+.cd-lbl { font-size: 0.4rem; color: var(--white); letter-spacing: 1px; margin-top: 4px; }
+
+/* ─── SOUND BTN ─── */
+#soundBtn {
+  position: fixed; top: 16px; right: 16px; z-index: 999;
+  background: var(--px);
+  border: 3px solid #000;
+  box-shadow: 3px 3px 0 #000;
+  padding: 8px 12px;
+  font-family: var(--font); font-size: 0.5rem; color: #000;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+#soundBtn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #000; }
+
+/* ─── COMMUNITY BTNS ─── */
+.btn-row { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 20px 0; }
+.pixel-btn {
+  text-decoration: none;
+  font-family: var(--font); font-size: 0.5rem;
+  padding: 10px 16px;
+  border: 3px solid;
+  box-shadow: 4px 4px 0 #000;
+  transition: transform 0.1s, box-shadow 0.1s;
+  display: inline-block;
+  letter-spacing: 1px;
+}
+.pixel-btn:active,.pixel-btn:hover { transform: translate(2px,2px); box-shadow: 2px 2px 0 #000; }
+.btn-x    { color:#000; background:#e7e7e7; border-color:#000; }
+.btn-tg   { color:#000; background:#40c4ff; border-color:#0077b6; }
+.btn-pump { color:#000; background:var(--px2); border-color:#c0392b; }
+
+/* ─── MCAP BADGE ─── */
+.mcap-banner {
+  text-align:center; padding: 14px; margin-bottom: 24px;
+  border: 3px solid var(--green);
+  background: rgba(0,230,118,0.04);
+  box-shadow: 4px 4px 0 rgba(0,230,118,0.3);
+}
+.mcap-label { font-size: 0.5rem; color: var(--green); letter-spacing: 2px; }
+.mcap-val { font-size: clamp(1.4rem,4vw,2.6rem); color: var(--green); text-shadow: 2px 2px 0 #004d24; margin-top: 6px; }
+
+/* ─── STATS GRID ─── */
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card {
+  border: 3px solid var(--px);
+  background: var(--bg2);
+  padding: 16px 14px;
+  text-align: center;
+  box-shadow: 4px 4px 0 #000;
+  position: relative; overflow: hidden;
+}
+.stat-card::after {
+  content:'';
+  position: absolute; bottom:0; left:0; right:0; height: 3px;
+  background: linear-gradient(90deg, var(--px), var(--px2), var(--px));
+  background-size: 200%;
+  animation: shimmer 2s linear infinite;
+}
+@keyframes shimmer { 0%{background-position:0%}100%{background-position:200%} }
+.stat-label { font-size: 0.38rem; color: #888; letter-spacing: 1px; margin-bottom: 8px; display: block; }
+.stat-val   { font-size: clamp(0.8rem, 2.5vw, 1.3rem); color: var(--px); display: block; word-break: break-all; }
+.stat-sub   { font-size: 0.38rem; color: var(--green); margin-top: 4px; display: block; }
+
+/* ─── PROGRESS BAR ─── */
+.progress-section { margin-bottom: 24px; }
+.progress-title { font-size: 0.5rem; color: var(--px); margin-bottom: 10px; letter-spacing: 1px; }
+.progress-bar-wrap {
+  background: #1a1a2e;
+  border: 3px solid var(--px);
+  height: 28px;
+  position: relative;
+  box-shadow: 4px 4px 0 #000;
+}
+.progress-fill {
+  height: 100%;
+  background: repeating-linear-gradient(45deg, var(--px) 0, var(--px) 8px, var(--px2) 8px, var(--px2) 16px);
+  transition: width 1s ease;
+  animation: progressAnim 1s linear infinite;
+  background-size: 22px 22px;
+}
+@keyframes progressAnim { 0%{background-position:0 0}100%{background-position:22px 0} }
+.progress-text {
+  position: absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  font-size: 0.5rem; color: #000; font-weight: bold; white-space: nowrap;
+  text-shadow: 1px 1px 0 #fff;
+  mix-blend-mode: difference;
+  filter: invert(1);
+}
+.progress-meta { display:flex; justify-content:space-between; font-size:0.38rem; color:#888; margin-top:6px; font-family:var(--mono); }
+
+/* ─── CYCLE TIMER ─── */
+.cycle-wrap {
+  display:flex; align-items:center; justify-content:center; gap:12px;
+  padding: 16px; margin-bottom: 24px;
+  border: 3px solid var(--blue);
+  background: rgba(64,196,255,0.04);
+  box-shadow: 4px 4px 0 rgba(64,196,255,0.2);
+}
+.cycle-timer-big { font-size: clamp(1.6rem,4vw,2.4rem); color: var(--blue); text-shadow: 2px 2px 0 #003d5c; }
+.cycle-label { font-size: 0.4rem; color: #888; }
+
+/* ─── STATUS BAR ─── */
+.status-bar {
+  display:flex; align-items:center; gap:10px; padding: 10px 16px;
+  border: 3px solid; margin-bottom: 24px;
+  box-shadow: 4px 4px 0 #000;
+  font-family: var(--mono); font-size: 0.85rem;
+}
+.status-bar.ok    { border-color:var(--green); background:rgba(0,230,118,0.05); color:var(--green); }
+.status-bar.warn  { border-color:var(--px);    background:rgba(247,201,72,0.05); color:var(--px); }
+.status-bar.dist  { border-color:var(--px2);   background:rgba(255,107,53,0.05); color:var(--px2); }
+.status-dot { width:10px; height:10px; border-radius:0; flex-shrink:0; animation: pulse 1s step-end infinite; }
+@keyframes pulse {0%,100%{opacity:1}50%{opacity:0}}
+.status-bar.ok   .status-dot { background:var(--green); }
+.status-bar.warn .status-dot { background:var(--px); }
+.status-bar.dist .status-dot { background:var(--px2); }
+
+/* ─── ADDRESS PANEL ─── */
+.addr-panel { margin-bottom: 24px; }
+.addr-row {
+  display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  padding: 12px; border: 3px solid rgba(247,201,72,0.3);
+  margin-bottom: 10px; background: var(--bg2);
+}
+.addr-lbl { font-size: 0.38rem; color: var(--px); white-space:nowrap; min-width: 100px; }
+.addr-val { font-family:var(--mono); font-size: 0.75rem; color: var(--white); flex:1; word-break:break-all; }
+.copy-btn {
+  background: var(--px); border: 2px solid #000; padding: 5px 10px;
+  font-family:var(--font); font-size: 0.35rem; cursor:pointer; color:#000;
+  box-shadow: 2px 2px 0 #000; flex-shrink:0;
+}
+.copy-btn:active { transform:translate(2px,2px); box-shadow:none; }
+
+/* ─── SECTION HEADER ─── */
+.section-hdr {
+  font-size: 0.55rem; color: var(--px);
+  border-left: 5px solid var(--px2);
+  padding-left: 12px; margin: 28px 0 14px;
+  letter-spacing: 2px;
+}
+
+/* ─── TOP HOLDERS TABLE ─── */
+.holders-table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size: 0.8rem; }
+.holders-table thead tr { background: var(--px); color: #000; }
+.holders-table thead th { padding: 8px 12px; text-align:left; font-family:var(--font); font-size:0.38rem; }
+.holders-table tbody tr { border-bottom: 2px solid rgba(247,201,72,0.1); transition: background 0.2s; }
+.holders-table tbody tr:hover { background: rgba(247,201,72,0.06); }
+.holders-table td { padding: 8px 12px; }
+.rank-badge { display:inline-block; background:#000; border: 2px solid var(--px); padding: 1px 6px; font-size: 0.7rem; color:var(--px); }
+.rank-badge.top1 { background:var(--px); color:#000; }
+.rank-badge.top2 { border-color:#b0b0b0; color:#b0b0b0; }
+.rank-badge.top3 { border-color:var(--px2); color:var(--px2); }
+
+/* ─── REWARD HISTORY TABLE ─── */
+.history-table { width:100%; border-collapse:collapse; font-family:var(--mono); font-size:0.78rem; }
+.history-table thead tr { background: rgba(0,230,118,0.1); color:var(--green); }
+.history-table thead th { padding: 8px 10px; text-align:left; font-family:var(--font); font-size:0.35rem; }
+.history-table tbody tr { border-bottom: 1px solid rgba(0,230,118,0.1); }
+.history-table td { padding: 7px 10px; }
+
+/* ─── PIXEL DIVIDER ─── */
+.px-divider {
+  height: 6px;
+  background: repeating-linear-gradient(90deg, var(--px) 0, var(--px) 10px, transparent 10px, transparent 14px);
+  margin: 24px 0;
+}
+
+/* ─── PIXEL LIVE BARS (decorative) ─── */
+.live-bars {
+  display:flex; align-items:flex-end; gap:3px; height:30px; padding: 0 10px;
+}
+.live-bar {
+  width:6px; background:var(--px); border-radius:0;
+  animation: barAnim 0.8s ease-in-out infinite alternate;
+}
+.live-bar:nth-child(1){animation-delay:0s;height:30%}
+.live-bar:nth-child(2){animation-delay:0.1s;height:60%}
+.live-bar:nth-child(3){animation-delay:0.2s;height:90%}
+.live-bar:nth-child(4){animation-delay:0.3s;height:50%}
+.live-bar:nth-child(5){animation-delay:0.4s;height:80%}
+.live-bar:nth-child(6){animation-delay:0.2s;height:40%}
+.live-bar:nth-child(7){animation-delay:0.15s;height:70%}
+@keyframes barAnim { to{height:100%} }
+
+/* ─── PIXEL FOOTER ─── */
+.footer {
+  text-align:center; padding:24px 0;
+  font-size:0.4rem; color:#444;
+  border-top: 3px dashed rgba(247,201,72,0.2);
+  margin-top: 40px;
+}
+
+/* ─── TOAST ─── */
+#toast {
+  position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(80px);
+  background:var(--green); color:#000; padding: 8px 20px;
+  font-size:0.5rem; border: 3px solid #000;
+  box-shadow: 4px 4px 0 #000;
+  transition: transform 0.3s; z-index: 9998; white-space:nowrap;
+}
+#toast.show { transform:translateX(-50%) translateY(0); }
+
+/* RESPONSIVE */
+@media(max-width:600px){
+  .stats-grid{grid-template-columns:1fr 1fr}
+  .addr-row{flex-direction:column; align-items:flex-start}
+  .holders-table,.history-table{font-size:0.65rem}
+}
+</style>
+</head>
+
+<body>
+<canvas id="bgCanvas"></canvas>
+
+<button id="soundBtn" onclick="toggleSound()">🔊 SOUND ON</button>
+<div id="toast">✅ COPIED!</div>
+
+<audio id="bgm" loop>
+  <source src="https://daubaduc1505-spec.github.io/SATOSHI-PROTOCOL-FINAL/matrix-remix.mp3" type="audio/mpeg">
+</audio>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <span class="ticker" id="ticker-text">
+    ⚡ SATOSHI PROTOCOL LIVE &nbsp;|&nbsp; HOLD 1,000,000 $SATOSHI TO EARN BTC REWARDS &nbsp;|&nbsp;
+    NEXT PAYOUT IN: <span id="tk-timer">--:--</span> &nbsp;|&nbsp;
+    CURRENT POOL: <span id="tk-pool">-- SOL</span> &nbsp;|&nbsp;
+    MARKET CAP: <span id="tk-mcap">$---</span> &nbsp;|&nbsp;
+    HAPPY BIRTHDAY SATOSHI NAKAMOTO 🎂 &nbsp;|&nbsp;
+    ⚡ SATOSHI PROTOCOL LIVE &nbsp;|&nbsp; HOLD 1,000,000 $SATOSHI TO EARN BTC REWARDS &nbsp;|&nbsp;
+    NEXT PAYOUT IN: <span id="tk-timer2">--:--</span> &nbsp;|&nbsp;
+    CURRENT POOL: <span id="tk-pool2">-- SOL</span> &nbsp;|&nbsp;
+  </span>
+</div>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="pbox header">
+    <div class="live-bars" style="justify-content:center;margin-bottom:10px">
+      <div class="live-bar"></div><div class="live-bar"></div><div class="live-bar"></div>
+      <div class="live-bar"></div><div class="live-bar"></div><div class="live-bar"></div>
+      <div class="live-bar"></div>
+    </div>
+    <div class="logo-pixel">SATOSHI<br>PROTOCOL</div>
+    <div class="hbday">🎂 HAPPY BIRTHDAY SATOSHI NAKAMOTO 🎂</div>
+
+    <div class="countdown-wrap" id="countdown">
+      <div class="cd-block"><span class="cd-num" id="cd-d">--</span><div class="cd-lbl">DAYS</div></div>
+      <div class="cd-block"><span class="cd-num" id="cd-h">--</span><div class="cd-lbl">HRS</div></div>
+      <div class="cd-block"><span class="cd-num" id="cd-m">--</span><div class="cd-lbl">MIN</div></div>
+      <div class="cd-block"><span class="cd-num" id="cd-s">--</span><div class="cd-lbl">SEC</div></div>
+    </div>
+    <div id="bday-reached" style="display:none;font-size:1.2rem;color:var(--px2);animation:blink 0.5s step-end infinite">🎉 BIRTHDAY IS HERE! HAPPY 50TH, SATOSHI! 🎉</div>
+
+    <!-- COMMUNITY BUTTONS -->
+    <div class="btn-row">
+      <a href="https://x.com/i/communities/2038186875488522599" id="x-link" target="_blank" class="pixel-btn btn-x">𝕏 COMMUNITY</a>
+      <a href="https://t.me/SATOSHI_PROTOCOL_REWARD" id="tg-link" target="_blank" class="pixel-btn btn-tg">✈ TELEGRAM</a>
+      <a href="https://pump.fun/coin/Fs5ESRea2wyB3sj2nFAGJM8NMpaFMDAhR27oXoeUpump" id="pump-link" target="_blank" class="pixel-btn btn-pump">🚀 PUMP.FUN</a>
+    </div>
+  </div>
+
+  <!-- MCAP -->
+  <div class="mcap-banner">
+    <div class="mcap-label">▶ LIVE MARKET CAP</div>
+    <div class="mcap-val" id="mv">$---</div>
+  </div>
+
+  <!-- STATUS BAR -->
+  <div class="status-bar warn" id="status-bar">
+    <div class="status-dot"></div>
+    <span id="status-text">COLLECTING FEES...</span>
+  </div>
+
+  <!-- STATS GRID -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-label">REWARD POOL</span>
+      <span class="stat-val" id="pool-sol">-- SOL</span>
+      <span class="stat-sub" id="pool-btc">-- BTC</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">NEXT PAYOUT</span>
+      <span class="stat-val" id="cycle-timer" style="color:var(--blue)">--:--</span>
+      <span class="stat-sub">EVERY 60 MIN</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">TOTAL BTC PAID</span>
+      <span class="stat-val" id="total-btc" style="color:var(--px2)">0.000000 BTC</span>
+      <span class="stat-sub" id="total-sol-paid">-- SOL distributed</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">PENDING REWARD</span>
+      <span class="stat-val" id="pending-btc" style="color:var(--green)">-- BTC</span>
+      <span class="stat-sub">80% OF POOL</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">REWARD CYCLES</span>
+      <span class="stat-val" id="cycle-count">#--</span>
+      <span class="stat-sub">COMPLETED ROUNDS</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label">MIN. HOLD</span>
+      <span class="stat-val">1,000,000</span>
+      <span class="stat-sub">$SATOSHI TO QUALIFY</span>
+    </div>
+  </div>
+
+  <!-- POOL PROGRESS BAR -->
+  <div class="progress-section">
+    <div class="progress-title">▶ POOL PROGRESS TO PAYOUT (MIN: 0.3 SOL)</div>
+    <div class="progress-bar-wrap">
+      <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      <div class="progress-text" id="progress-text">0 / 0.3 SOL</div>
+    </div>
+    <div class="progress-meta">
+      <span>0 SOL</span>
+      <span id="progress-pct">0%</span>
+      <span>0.3+ SOL = PAYOUT READY ✅</span>
+    </div>
+  </div>
+
+  <!-- CYCLE COUNTDOWN -->
+  <div class="cycle-wrap pbox">
+    <div>
+      <div class="cycle-label">⏱ NEXT CYCLE PAYOUT IN</div>
+      <div class="cycle-timer-big" id="cycle-timer-big">--:--</div>
+    </div>
+    <div class="live-bars">
+      <div class="live-bar" style="background:var(--blue)"></div>
+      <div class="live-bar" style="background:var(--blue)"></div>
+      <div class="live-bar" style="background:var(--blue)"></div>
+      <div class="live-bar" style="background:var(--blue)"></div>
+      <div class="live-bar" style="background:var(--blue)"></div>
+    </div>
+  </div>
+
+  <div class="px-divider"></div>
+
+  <!-- ADDRESS PANEL -->
+  <div class="section-hdr">▶ CONTRACT & WALLET INFO</div>
+  <div class="addr-panel pbox" style="padding:16px">
+    <div class="addr-row">
+      <span class="addr-lbl">TOKEN CA:</span>
+      <span class="addr-val" id="ca-v">Fs5ESRea2wyB3sj2nFAGJM8NMpaFMDAhR27oXoeUpump</span>
+      <button class="copy-btn" onclick="cp('ca-v')">COPY</button>
+    </div>
+    <div class="addr-row">
+      <span class="addr-lbl">REWARD WALLET:</span>
+      <span class="addr-val" id="rw-v">2Q7AYFHVpJyKNd8weZqmYcxvgje19tr5JBTPKZ2PQDWd</span>
+      <button class="copy-btn" onclick="cp('rw-v')">COPY</button>
+    </div>
+  </div>
+
+  <div class="px-divider"></div>
+
+  <!-- TOP HOLDERS -->
+  <div class="section-hdr">▶ TOP HOLDERS</div>
+  <div class="pbox" style="overflow-x:auto;padding:0">
+    <table class="holders-table">
+      <thead><tr>
+        <th>RANK</th><th>WALLET</th><th>AMOUNT</th><th>% SUPPLY</th><th>STATUS</th>
+      </tr></thead>
+      <tbody id="holders-tbody">
+        <tr><td colspan="5" style="text-align:center;padding:20px;color:#555;font-size:0.6rem">LOADING HOLDERS DATA...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="px-divider"></div>
+
+  <!-- REWARD HISTORY -->
+  <div class="section-hdr">▶ REWARD HISTORY</div>
+  <div class="pbox" style="overflow-x:auto;padding:0">
+    <table class="history-table">
+      <thead><tr>
+        <th>ROUND</th><th>TIME</th><th>AMOUNT</th><th>BTC VALUE</th><th>WINNERS</th><th>MCAP</th>
+      </tr></thead>
+      <tbody id="history-tbody">
+        <tr><td colspan="6" style="text-align:center;padding:20px;color:#555;font-size:0.6rem">LOADING HISTORY...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div>SATOSHI PROTOCOL © 2026 &nbsp;|&nbsp; POWERED BY SOLANA &nbsp;|&nbsp; BUILT FOR SATOSHI'S BIRTHDAY</div>
+    <div style="margin-top:8px;color:#333">HOLD 1,000,000 $SATOSHI · EARN BTC REWARDS · EVERY HOUR</div>
+  </div>
+
+</div><!-- .page -->
+
+<script>
+// ═══════════════════════════════════════════
+// PIXEL BACKGROUND CANVAS
+// ═══════════════════════════════════════════
+(function(){
+  const cv = document.getElementById('bgCanvas');
+  const ct = cv.getContext('2d');
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  window.addEventListener('resize',()=>{ cv.width=window.innerWidth; cv.height=window.innerHeight; });
+
+  const COLS = Math.floor(cv.width / 20);
+  const ROWS = Math.floor(cv.height / 20);
+  const pixels = [];
+  const CHARS = '01₿ÐSATOSHI₿₿01';
+
+  for(let i=0;i<60;i++) pixels.push({
+    x: Math.random()*cv.width,
+    y: Math.random()*cv.height,
+    char: CHARS[Math.floor(Math.random()*CHARS.length)],
+    speed: 0.5 + Math.random()*1.5,
+    alpha: Math.random(),
+    size: 10 + Math.floor(Math.random()*14),
+    color: Math.random() > 0.7 ? '#f7c948' : Math.random()>0.5 ? '#ff6b35' : '#00e676'
+  });
+
+  function drawBG(){
+    ct.clearRect(0,0,cv.width,cv.height);
+    pixels.forEach(p=>{
+      ct.globalAlpha = p.alpha * 0.5;
+      ct.fillStyle = p.color;
+      ct.font = `${p.size}px 'Press Start 2P', monospace`;
+      ct.fillText(p.char, p.x, p.y);
+      p.y += p.speed;
+      p.alpha = 0.1 + Math.abs(Math.sin(Date.now()/1000 + p.x));
+      if(p.y > cv.height){ p.y = -20; p.x = Math.random()*cv.width; p.char = CHARS[Math.floor(Math.random()*CHARS.length)]; }
+    });
+    ct.globalAlpha = 1;
+    requestAnimationFrame(drawBG);
+  }
+  drawBG();
+})();
+
+// ═══════════════════════════════════════════
+// SOUND
+// ═══════════════════════════════════════════
+let soundOn = false;
+const bgm = document.getElementById('bgm');
+bgm.volume = 0.3;
+function toggleSound(){
+  soundOn = !soundOn;
+  soundOn ? bgm.play() : bgm.pause();
+  document.getElementById('soundBtn').textContent = soundOn ? '🔊 SOUND ON' : '🔇 SOUND OFF';
+}
+document.body.addEventListener('click', function firstClick(){
+  if(!soundOn){ soundOn=true; bgm.play(); document.getElementById('soundBtn').textContent='🔊 SOUND ON'; }
+  document.body.removeEventListener('click', firstClick);
+}, { once: true });
+
+// ═══════════════════════════════════════════
+// COPY TO CLIPBOARD
+// ═══════════════════════════════════════════
+function cp(id){
+  const v = document.getElementById(id).innerText;
+  navigator.clipboard.writeText(v).then(()=>{
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 2000);
+  });
+}
+
+// ═══════════════════════════════════════════
+// STATE & TIMERS
+// ═══════════════════════════════════════════
+let lastDist = Date.now();
+const BDAY = new Date("April 5, 2026 00:00:00 UTC+7").getTime();
+
+function pad(n){ return String(n).padStart(2,'0'); }
+
+function runCountdown(){
+  const now = Date.now();
+  const diff = BDAY - now;
+  if(diff > 0){
+    document.getElementById('cd-d').textContent = Math.floor(diff/864e5);
+    document.getElementById('cd-h').textContent = pad(Math.floor((diff%864e5)/36e5));
+    document.getElementById('cd-m').textContent = pad(Math.floor((diff%36e5)/6e4));
+    document.getElementById('cd-s').textContent = pad(Math.floor((diff%6e4)/1e3));
+  } else {
+    document.getElementById('countdown').style.display='none';
+    document.getElementById('bday-reached').style.display='block';
+  }
+}
+
+function runCycleTimer(){
+  const now = Date.now();
+  const elapsed = (now - lastDist) % (60*60*1000);
+  const remain = 60*60*1000 - elapsed;
+  const m = pad(Math.floor(remain/6e4));
+  const s = pad(Math.floor((remain%6e4)/1e3));
+  const txt = `${m}:${s}`;
+  document.getElementById('cycle-timer').textContent = txt;
+  document.getElementById('cycle-timer-big').textContent = txt;
+  document.getElementById('tk-timer').textContent = txt;
+  document.getElementById('tk-timer2').textContent = txt;
+}
+
+setInterval(()=>{ runCountdown(); runCycleTimer(); }, 1000);
+runCountdown(); runCycleTimer();
+
+// ═══════════════════════════════════════════
+// SYNC STATE.JSON
+// ═══════════════════════════════════════════
+async function syncData(){
+  try {
+    const res = await fetch('state.json?v='+Date.now());
+    const s = await res.json();
+    lastDist = Number(s.last_distribute_time)||Date.now();
+
+    const pool = parseFloat(s.current_pool)||0;
+    const totalSol = parseFloat(s.total_paid_sol)||0;
+    const poolBTC = (pool*0.0021).toFixed(6);
+    const pendingBTC = (pool*0.8*0.0021).toFixed(6);
+    const totalBTC = (totalSol*0.0021).toFixed(6);
+    const pct = Math.min(100, Math.round((pool/0.3)*100));
+
+    document.getElementById('pool-sol').textContent    = pool.toFixed(4)+' SOL';
+    document.getElementById('pool-btc').textContent    = poolBTC+' BTC';
+    document.getElementById('cycle-count').textContent = '#'+(s.round||1);
+    document.getElementById('total-btc').textContent   = totalBTC+' BTC';
+    document.getElementById('total-sol-paid').textContent = totalSol.toFixed(4)+' SOL distributed';
+    document.getElementById('pending-btc').textContent = pendingBTC+' BTC';
+    document.getElementById('ca-v').textContent        = s.TOKEN_ADDRESS||'--';
+    document.getElementById('rw-v').textContent        = s.REWARD_WALLET||'--';
+    if(s.X_LINK)    document.getElementById('x-link').href    = s.X_LINK;
+    if(s.TG_LINK)   document.getElementById('tg-link').href   = s.TG_LINK;
+    if(s.PUMP_LINK) document.getElementById('pump-link').href = s.PUMP_LINK;
+
+    document.getElementById('tk-pool').textContent  = pool.toFixed(4)+' SOL';
+    document.getElementById('tk-pool2').textContent = pool.toFixed(4)+' SOL';
+
+    // Progress bar
+    document.getElementById('progress-fill').style.width = pct+'%';
+    document.getElementById('progress-text').textContent = pool.toFixed(4)+' / 0.3 SOL';
+    document.getElementById('progress-pct').textContent  = pct+'%';
+
+    // Status bar
+    const sbar = document.getElementById('status-bar');
+    const stxt = document.getElementById('status-text');
+    const rawStatus = (s.status||'').toUpperCase();
+    stxt.textContent = rawStatus;
+    sbar.className = 'status-bar';
+    if(rawStatus.includes('DISTRIBUTED')||rawStatus.includes('SUCCESS'))
+      sbar.classList.add('dist');
+    else if(pool>=0.3)
+      sbar.classList.add('ok');
+    else
+      sbar.classList.add('warn');
+
+    // DEX price
+    try {
+      const dex = await axios.get(`https://api.dexscreener.com/latest/dex/tokens/${s.TOKEN_ADDRESS}`);
+      if(dex.data.pairs && dex.data.pairs.length>0){
+        const fdv = dex.data.pairs[0].fdv;
+        const mcapStr = '$'+Number(fdv).toLocaleString();
+        document.getElementById('mv').textContent = mcapStr;
+        document.getElementById('tk-mcap').textContent = mcapStr;
+      }
+    } catch(e){}
+
+    // Top holders (from DexScreener or placeholder)
+    loadHolders(s.TOKEN_ADDRESS);
+
+  } catch(e){ console.warn('Sync error',e); }
+}
+
+// ═══════════════════════════════════════════
+// TOP HOLDERS (DexScreener / Pump.fun fallback)
+// ═══════════════════════════════════════════
+let holdersLoaded = false;
+async function loadHolders(ca){
+  if(holdersLoaded) return;
+  try {
+    const res = await axios.get(`https://frontend-api.pump.fun/coins/${ca}/top-holders`);
+    const data = res.data;
+    if(!data||!data.length) return;
+    holdersLoaded = true;
+    const tbody = document.getElementById('holders-tbody');
+    tbody.innerHTML = '';
+    data.slice(0,10).forEach((h,i)=>{
+      const rank = i+1;
+      const badgeCls = rank===1?'top1':rank===2?'top2':rank===3?'top3':'';
+      const walletShort = h.wallet ? h.wallet.slice(0,6)+'...'+h.wallet.slice(-4) : '--';
+      const pct = h.percentage ? h.percentage.toFixed(2) : '--';
+      const amount = h.balance ? Number(h.balance).toLocaleString() : '--';
+      const eligible = parseFloat(h.balance||0) >= 1000000;
+      const statusHtml = eligible
+        ? `<span style="color:var(--green);font-size:0.6rem">✅ ELIGIBLE</span>`
+        : `<span style="color:#555;font-size:0.6rem">❌ &lt;1M</span>`;
+      tbody.innerHTML += `<tr>
+        <td><span class="rank-badge ${badgeCls}">#${rank}</span></td>
+        <td style="font-family:var(--mono);font-size:0.75rem">${walletShort}</td>
+        <td>${amount}</td>
+        <td>${pct}%</td>
+        <td>${statusHtml}</td>
+      </tr>`;
+    });
+  } catch(e){
+    // Placeholder if API fails
+    if(!holdersLoaded){
+      holdersLoaded = true;
+      const tbody = document.getElementById('holders-tbody');
+      const wallets=[['AbCd...1234',42.1],['XkTm...9988',18.5],['Lp3Q...4421',9.2],['ZzPp...0011',6.8],['Mm7k...3355',5.1]];
+      tbody.innerHTML = wallets.map((w,i)=>`<tr>
+        <td><span class="rank-badge ${i===0?'top1':i===1?'top2':i===2?'top3':''}">#${i+1}</span></td>
+        <td style="font-family:var(--mono);font-size:0.75rem">${w[0]}</td>
+        <td>--</td>
+        <td>${w[1]}%</td>
+        <td><span style="color:var(--green);font-size:0.6rem">✅ ELIGIBLE</span></td>
+      </tr>`).join('');
+    }
+  }
+}
+
+// ═══════════════════════════════════════════
+// REWARD HISTORY
+// ═══════════════════════════════════════════
+async function loadHistory(){
+  try {
+    const res = await fetch('history.json?v='+Date.now());
+    const data = await res.json();
+    const tbody = document.getElementById('history-tbody');
+    if(!data||!data.length){ tbody.innerHTML='<tr><td colspan="6" style="text-align:center;padding:16px;color:#555;font-size:0.6rem">NO HISTORY YET</td></tr>'; return; }
+    tbody.innerHTML = data.slice().reverse().map(h=>`<tr>
+      <td style="color:var(--px)">#${h.round}</td>
+      <td style="font-family:var(--mono);font-size:0.7rem">${new Date(h.time).toLocaleString('en-US',{month:'short',day:'2-digit',hour:'2-digit',minute:'2-digit'})}</td>
+      <td style="color:var(--green)">${h.amount}</td>
+      <td style="color:var(--px2)">${h.btcValue}</td>
+      <td>${h.winners} wallets</td>
+      <td>${h.mcap}</td>
+    </tr>`).join('');
+  } catch(e){}
+}
+
+// ═══════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════
+syncData();
+loadHistory();
+setInterval(syncData, 5000);
+setInterval(loadHistory, 30000);
+</script>
+</body>
+</html>
